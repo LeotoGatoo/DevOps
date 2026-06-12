@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ survey.title }}{% endblock %}
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <h1>{{ survey.title }}</h1>
+    {% if survey.description %}
+    <p style="font-size: 16px; color: #666; margin-bottom: 30px;">{{ survey.description }}</p>
+    {% endif %}
+    
+    <form method="POST" action="{{ url_for('submit_survey', survey_id=survey.id) }}">
+        {% for question in questions %}
+        <div class="question-block" style="margin: 30px 0; padding: 20px; border: 1px solid #eee; border-radius: 5px; background: #fafafa;">
+            <h3 style="margin-top: 0;">
+                Вопрос {{ question.question_order }}: {{ question.question_text }}
+                {% if question.is_required %}<span style="color: red;">*</span>{% endif %}
+            </h3>
+            
+            {% if question.question_type == 'single_choice' %}
+                <div class="options">
+                    {% for option in question.options %}
+                    <label style="display: block; margin: 10px 0; padding: 8px; background: white; border-radius: 4px;">
+                        <input type="radio" name="question_{{ question.id }}" value="{{ option.id }}"
+                               {% if option.id in question.user_answers %}checked{% endif %}
+                               {% if question.is_required %}required{% endif %}
+                               style="margin-right: 10px;">
+                        {{ option.option_text }}
+                    </label>
+                    {% endfor %}
+                </div>
+                
+            {% elif question.question_type == 'multiple_choice' %}
+                <div class="options">
+                    {% for option in question.options %}
+                    <label style="display: block; margin: 10px 0; padding: 8px; background: white; border-radius: 4px;">
+                        <input type="checkbox" name="question_{{ question.id }}" value="{{ option.id }}"
+                               {% if option.id in question.user_answers %}checked{% endif %}
+                               style="margin-right: 10px;">
+                        {{ option.option_text }}
+                    </label>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+        
+        <div style="text-align: center; margin: 40px 0;">
+            <button type="submit" style="padding: 15px 30px; font-size: 16px; background: #00aa00;">
+                📨 Отправить ответы
+            </button>
+            <a href="{{ url_for('show_survey_list') }}" style="margin-left: 20px;">
+                ← Вернуться к списку опросов
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" 
+          content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';">
+    <title>{% block title %}Система управления опросами{% endblock %}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .flash { padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .error { background: #ffe6e6; border: 1px solid #ff0000; color: #cc0000; }
+        .success { background: #e6ffe6; border: 1px solid #00aa00; color: #006600; }
+        table { border-collapse: collapse; width: 100%; margin: 20px 0; }
+        th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        form { margin: 20px 0; }
+        input, select, textarea { padding: 8px; margin: 5px 0; border: 1px solid #ccc; border-radius: 4px; }
+        input, select { width: 300px; }
+        textarea { width: 300px; height: 60px; }
+        button { padding: 8px 16px; background: #0066cc; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0055aa; }
+        a { color: #0066cc; text-decoration: none; margin-right: 15px; }
+        a:hover { text-decoration: underline; }
+        .actions { white-space: nowrap; }
+        .actions a { margin-right: 10px; }
+        .pagination { margin: 20px 0; }
+        .pagination a { margin: 0 5px; }
+        .nav-top { margin-bottom: 20px; }
+        .datetime-hint { 
+            font-size: 12px; 
+            color: #666; 
+            margin-top: 2px; 
+            font-weight: normal;
+            font-style: italic;
+        }
+        .input-hint {
+            font-size: 12px;
+            color: #0066cc;
+            margin-top: 2px;
+            font-weight: normal;
+        }
+        .form-field { margin-bottom: 15px; display: flex; align-items: flex-start; }
+        .form-label { width: 200px; padding-right: 15px; padding-top: 8px; text-align: right; font-weight: bold; }
+        .form-input { flex: 1; }
+        select { 
+            background-color: white;
+            width: 300px;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .survey-nav {
+            background: #f5f5f5;
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        mark {
+            background-color: #ffeb3b;
+            padding: 2px 4px;
+            border-radius: 2px;
+        }
+        .stat-card {
+            transition: transform 0.2s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+    </style>
+</head>
+<body>
+    <h1>Система управления опросами</h1>
+    
+    <div class="survey-nav">
+        {% if session.get('survey_session_id') %}
+            <small>🔵 Сессия опроса активна</small>
+            <a href="{{ url_for('show_survey_list') }}" style="margin-left: 15px;">📋 Список опросов</a>
+            <a href="{{ url_for('survey_completed') }}" style="margin-left: 15px;">✅ Завершить</a>
+        {% else %}
+            <a href="{{ url_for('start_survey') }}">🚀 Начать опрос</a>
+        {% endif %}
+        
+        {% if is_admin %}
+            <small style="margin-left: 15px; color: green;">🔒 Администратор</small>
+            <a href="{{ url_for('admin_logout') }}" style="margin-left: 15px;">🚪 Выйти</a>
+        {% else %}
+            <a href="{{ url_for('admin_login') }}" style="margin-left: 15px;">🔐 Админ</a>
+        {% endif %}
+        
+        <a href="/" style="margin-left: 15px;">🏠 Главная</a>
+        <a href="{{ url_for('about') }}" style="margin-left: 15px;">👨‍💻 О авторе</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</body>
+</html>

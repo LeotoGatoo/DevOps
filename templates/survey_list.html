@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Доступные опросы{% endblock %}
+{% block content %}
+<h1>Доступные опросы</h1>
+
+{% if surveys %}
+    <div class="survey-list">
+        {% for survey in surveys %}
+        <div class="survey-item" style="border: 1px solid #ddd; padding: 20px; margin: 10px 0; border-radius: 5px;">
+            <h3>{{ survey.title }}</h3>
+            {% if survey.description %}
+            <p>{{ survey.description }}</p>
+            {% endif %}
+            <a href="{{ url_for('take_survey', survey_id=survey.id) }}" 
+               style="display: inline-block; padding: 10px 20px; background: #0066cc; color: white; text-decoration: none; border-radius: 4px;">
+                Пройти опрос
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p>В настоящее время нет доступных опросов.</p>
+{% endif %}
+
+<div style="margin-top: 30px; padding: 15px; background: #f9f9f9; border-radius: 5px;">
+    <p><strong>Завершить сессию?</strong></p>
+    <a href="{{ url_for('survey_completed') }}" style="color: #cc0000;">
+        ✅ Завершить сессию опроса
+    </a>
+</div>
+{% endblock %}

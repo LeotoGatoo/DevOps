@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}{{ table_label }}{% endblock %}
+{% block content %}
+    <h1>Таблица: {{ table_label }}</h1>
+
+    <!-- Статистическая информация -->
+    {% if stats %}
+    <div class="statistics-panel" style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 15px 0; border-left: 4px solid #0066cc;">
+        <h3 style="margin-top: 0;">📊 Статистика</h3>
+        <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+            {% if stats.total_surveys is defined %}
+                <div><strong>Всего опросов:</strong> {{ stats.total_surveys }}</div>
+            {% endif %}
+            {% if stats.total_questions is defined %}
+                <div><strong>Всего вопросов:</strong> {{ stats.total_questions }}</div>
+            {% endif %}
+            {% if stats.total_options is defined %}
+                <div><strong>Всего вариантов:</strong> {{ stats.total_options }}</div>
+            {% endif %}
+            {% if stats.total_sessions is defined %}
+                <div><strong>Всего сессий:</strong> {{ stats.total_sessions }}</div>
+            {% endif %}
+            {% if stats.total_answers is defined %}
+                <div><strong>Всего ответов:</strong> {{ stats.total_answers }}</div>
+            {% endif %}
+            {% if stats.avg_age is defined %}
+                <div><strong>Средний возраст:</strong> {{ "%.1f"|format(stats.avg_age) }} лет</div>
+            {% endif %}
+            {% if stats.male_count is defined %}
+                <div><strong>Мужчин:</strong> {{ stats.male_count }}</div>
+            {% endif %}
+            {% if stats.female_count is defined %}
+                <div><strong>Женщин:</strong> {{ stats.female_count }}</div>
+            {% endif %}
+        </div>
+        <div style="margin-top: 10px;">
+            <a href="{{ url_for('table_statistics', table_name=table_name) }}" style="font-size: 14px;">📈 Подробная статистика</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Панель поиска и фильтрации -->
+    <div class="search-panel" style="background: #f5f5f5; padding: 20px; border-radius: 5px; margin: 20px 0;">
+        <h3 style="margin-top: 0;">🔍 Поиск и фильтрация</h3>
+        <form method="GET" action="{{ url_for('show_table', table_name=table_name) }}">
+            <div style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
+                <div>
+                    <label for="search_field">Поле для поиска:</label>
+                    <select name="search_field" id="search_field" style="width: 200px;">
+                        <option value="all" {% if search_field == 'all' %}selected{% endif %}>Все поля</option>
+                        {% for col in columns_info %}
+                            {% if col.Type.startswith('varchar') or col.Type.startswith('text') or col.Type.startswith('char') %}
+                                <option value="{{ col.Field }}" {% if search_field == col.Field %}selected{% endif %}>
+                                    {{ get_field_label(col.Field) }}
+                                </option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div>
+                    <label for="search">Поисковый запрос:</label>
+                    <input type="text" 
+                           name="search" 
+                           id="search" 
+                           value="{{ search_query }}" 
+                           placeholder="Введите текст для поиска..."
+                           style="width: 300px;">
+                </div>
+                
+                <div>
+                    <label for="sort_by">Сортировка:</label>
+                    <select name="sort_by" id="sort_by" style="width: 150px;">
+                        <option value="id" {% if sort_by == 'id' %}selected{% endif %}>ID</option>
+                        {% for col in columns %}
+                            {% if col != 'id' %}
+                                <option value="{{ col }}" {% if sort_by == col %}selected{% endif %}>
+                                    {{ get_field_label(col) }}
+                                </option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div>
+                    <label for="sort_order">Порядок:</label>
+                    <select name="sort_order" id="sort_order" style="width: 120px;">
+                        <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>По возрастанию</option>
+                        <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>По убыванию</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <button type="submit" style="padding: 8px 16px;">Применить</button>
+                    <a href="{{ url_for('show_table', table_name=table_name) }}" style="margin-left: 10px;">Сбросить</a>
+                </div>
+            </div>
+        </form>
+        
+        {% if search_query %}
+        <div style="margin-top: 10px; color: #666;">
+            🔍 Поиск: "{{ search_query }}" в поле "{{ 'Все поля' if search_field == 'all' else get_field_label(search_field) }}"
+            {% if data %}
+                - найдено записей: {{ data|length }}
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    {% if editable %}
+        <p><a href="{{ url_for('add_record', table_name=table_name) }}">➕ Добавить запись</a></p>
+    {% endif %}
+
+    {% if data %}
+        {% if total_pages > 1 %}
+        <div class="pagination-controls" style="margin: 20px 0; padding: 10px; background: #f5f5f5; border-radius: 4px;">
+            <form method="GET" action="{{ url_for('show_table', table_name=table_name) }}" style="display: inline-block;">
+                <input type="hidden" name="search" value="{{ search_query }}">
+                <input type="hidden" name="search_field" value="{{ search_field }}">
+                <input type="hidden" name="sort_by" value="{{ sort_by }}">
+                <input type="hidden" name="sort_order" value="{{ sort_order }}">
+                
+                <label for="custom_page">Перейти на страницу:</label>
+                <input type="number" id="custom_page" name="custom_page" min="1" max="{{ total_pages }}" 
+                       value="{{ page }}" style="width: 80px; margin: 0 10px; padding: 5px;">
+                <button type="submit" style="padding: 5px 15px;">Перейти</button>
+                <span style="margin-left: 10px; color: #666;">Всего страниц: {{ total_pages }}</span>
+            </form>
+        </div>
+        {% endif %}
+
+        <table>
+            <thead>
+                <tr>
+                    {% for col in columns %}
+                        <th>
+                            {{ get_field_label(col) }}
+                            {% if sort_by == col %}
+                                {% if sort_order == 'asc' %}↑{% else %}↓{% endif %}
+                            {% endif %}
+                        </th>
+                    {% endfor %}
+                    {% if editable %}<th>Действия</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data %}
+                <tr>
+                    {% for col in columns %}
+                        <td>
+                            {% if search_query and search_field in ['all', col] and search_query in row[col]|string %}
+                                {% set parts = row[col]|string.split(search_query) %}
+                                {% for part in parts %}
+                                    {{ part }}
+                                    {% if not loop.last %}
+                                        <mark style="background-color: yellow;">{{ search_query }}</mark>
+                                    {% endif %}
+                                {% endfor %}
+                            {% else %}
+                                {{ row[col] }}
+                            {% endif %}
+                        </td>
+                    {% endfor %}
+                    {% if editable %}
+                    <td class="actions">
+                        {% if table_name != 'answers' %}
+                            <a href="{{ url_for('edit_record', table_name=table_name, record_id=row.id) }}">✏️</a>
+                        {% endif %}
+                        {% if table_name != 'answers' %}
+                            <form method="POST" action="{{ url_for('delete_record', table_name=table_name, record_id=row.id) }}" 
+                                  style="display: inline;" onsubmit="return confirm('Удалить запись?');">
+                                <button type="submit" style="background: none; border: none; color: #ff4444; cursor: pointer; padding: 0; margin: 0;">🗑️</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            {% if page > 1 %}
+                <a href="{{ url_for('show_table', table_name=table_name, page=1, search=search_query, search_field=search_field, sort_by=sort_by, sort_order=sort_order) }}">« Первая</a>
+                <a href="{{ url_for('show_table', table_name=table_name, page=page-1, search=search_query, search_field=search_field, sort_by=sort_by, sort_order=sort_order) }}">‹ Предыдущая</a>
+            {% endif %}
+            
+            {% set start_page = [1, page-2]|max %}
+            {% set end_page = [total_pages, page+2]|min %}
+            
+            {% if start_page > 1 %}
+                <span>...</span>
+            {% endif %}
+            
+            {% for p in range(start_page, end_page + 1) %}
+                {% if p == page %}
+                    <strong style="padding: 5px 10px; background: #0066cc; color: white; border-radius: 3px;">{{ p }}</strong>
+                {% else %}
+                    <a href="{{ url_for('show_table', table_name=table_name, page=p, search=search_query, search_field=search_field, sort_by=sort_by, sort_order=sort_order) }}">{{ p }}</a>
+                {% endif %}
+            {% endfor %}
+            
+            {% if end_page < total_pages %}
+                <span>...</span>
+            {% endif %}
+            
+            {% if page < total_pages %}
+                <a href="{{ url_for('show_table', table_name=table_name, page=page+1, search=search_query, search_field=search_field, sort_by=sort_by, sort_order=sort_order) }}">Следующая ›</a>
+                <a href="{{ url_for('show_table', table_name=table_name, page=total_pages, search=search_query, search_field=search_field, sort_by=sort_by, sort_order=sort_order) }}">Последняя »</a>
+            {% endif %}
+            
+            <span style="margin-left: 15px;">Страница {{ page }} из {{ total_pages }}</span>
+        </div>
+        {% endif %}
+    {% else %}
+        <div style="text-align: center; padding: 40px;">
+            <h3>{% if search_query %}По вашему запросу ничего не найдено{% else %}Таблица пуста{% endif %}</h3>
+            {% if search_query %}
+                <p>Попробуйте изменить параметры поиска или <a href="{{ url_for('show_table', table_name=table_name) }}">сбросить фильтры</a>.</p>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}

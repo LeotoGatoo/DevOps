@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Статистика - {{ table_label }}{% endblock %}
+{% block content %}
+    <h1>📊 Статистика: {{ table_label }}</h1>
+    
+    <div style="margin: 20px 0;">
+        <a href="{{ url_for('show_table', table_name=table_name) }}">← Вернуться к таблице</a>
+    </div>
+
+    <div class="statistics-container">
+        {% if table_name == 'surveys' %}
+            <!-- Статистика для опросов -->
+            <div class="stat-card" style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin: 15px 0;">
+                <h3>📈 Общая статистика опросов</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                    <div class="stat-item">
+                        <strong>Всего опросов:</strong> {{ stats.total_surveys }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Средняя длина названия:</strong> {{ "%.1f"|format(stats.avg_title_length) }} символов
+                    </div>
+                    <div class="stat-item">
+                        <strong>Средняя длина описания:</strong> {{ "%.1f"|format(stats.avg_desc_length) }} символов
+                    </div>
+                    <div class="stat-item">
+                        <strong>Самый старый опрос:</strong> {{ stats.oldest_survey }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Самый новый опрос:</strong> {{ stats.newest_survey }}
+                    </div>
+                </div>
+            </div>
+
+            {% if stats.most_popular_survey %}
+            <div class="stat-card" style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin: 15px 0;">
+                <h3>🏆 Самый популярный опрос</h3>
+                <p><strong>Название:</strong> {{ stats.most_popular_survey }}</p>
+                <p><strong>Количество ответов:</strong> {{ stats.most_popular_survey_count }}</p>
+            </div>
+            {% endif %}
+
+        {% elif table_name == 'questions' %}
+            <!-- Статистика для вопросов -->
+            <div class="stat-card" style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin: 15px 0;">
+                <h3>❓ Статистика вопросов</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                    <div class="stat-item">
+                        <strong>Всего вопросов:</strong> {{ stats.total_questions }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Опросов с вопросами:</strong> {{ stats.surveys_with_questions }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Средняя длина вопроса:</strong> {{ "%.1f"|format(stats.avg_question_length) }} символов
+                    </div>
+                    <div class="stat-item">
+                        <strong>Вопросов с одним вариантом:</strong> {{ stats.single_choice_count }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Вопросов с несколькими вариантами:</strong> {{ stats.multiple_choice_count }}
+                    </div>
+                </div>
+            </div>
+
+            {% if stats.most_answered_question %}
+            <div class="stat-card" style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin: 15px 0;">
+                <h3>💡 Самый популярный вопрос</h3>
+                <p><strong>Текст вопроса:</strong> {{ stats.most_answered_question }}</p>
+                <p><strong>Количество ответов:</strong> {{ stats.most_answered_question_count }}</p>
+            </div>
+            {% endif %}
+
+        {% elif table_name == 'options' %}
+            <!-- Статистика для вариантов ответов -->
+            <div class="stat-card" style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin: 15px 0;">
+                <h3>📋 Статистика вариантов ответов</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                    <div class="stat-item">
+                        <strong>Всего вариантов:</strong> {{ stats.total_options }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Вопросов с вариантами:</strong> {{ stats.questions_with_options }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Средняя длина варианта:</strong> {{ "%.1f"|format(stats.avg_option_length) }} символов
+                    </div>
+                </div>
+            </div>
+
+            {% if stats.most_popular_option %}
+            <div class="stat-card" style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin: 15px 0;">
+                <h3>⭐ Самый популярный вариант ответа</h3>
+                <p><strong>Текст варианта:</strong> {{ stats.most_popular_option }}</p>
+                <p><strong>Количество выборов:</strong> {{ stats.most_popular_option_count }}</p>
+            </div>
+            {% endif %}
+
+        {% elif table_name == 'sessions' %}
+            <!-- Статистика для сессий -->
+            <div class="stat-card" style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin: 15px 0;">
+                <h3>👥 Демографическая статистика</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                    <div class="stat-item">
+                        <strong>Всего сессий:</strong> {{ stats.total_sessions }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Средний возраст:</strong> {{ "%.1f"|format(stats.avg_age) }} лет
+                    </div>
+                    <div class="stat-item">
+                        <strong>Мужчин:</strong> {{ stats.male_count }} ({{ "%.1f"|format(stats.male_count / stats.total_sessions * 100) }}%)
+                    </div>
+                    <div class="stat-item">
+                        <strong>Женщин:</strong> {{ stats.female_count }} ({{ "%.1f"|format(stats.female_count / stats.total_sessions * 100) }}%)
+                    </div>
+                    <div class="stat-item">
+                        <strong>Не указали пол:</strong> {{ stats.unspecified_gender_count }} ({{ "%.1f"|format(stats.unspecified_gender_count / stats.total_sessions * 100) }}%)
+                    </div>
+                    <div class="stat-item">
+                        <strong>Самая ранняя сессия:</strong> {{ stats.oldest_session }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Самая поздняя сессия:</strong> {{ stats.newest_session }}
+                    </div>
+                </div>
+            </div>
+
+        {% elif table_name == 'answers' %}
+            <!-- Статистика для ответов -->
+            <div class="stat-card" style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin: 15px 0;">
+                <h3>📝 Статистика ответов</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                    <div class="stat-item">
+                        <strong>Всего ответов:</strong> {{ stats.total_answers }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Уникальных сессий:</strong> {{ stats.unique_sessions }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Уникальных опросов:</strong> {{ stats.unique_surveys }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Уникальных вопросов:</strong> {{ stats.unique_questions }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Самый ранний ответ:</strong> {{ stats.oldest_answer }}
+                    </div>
+                    <div class="stat-item">
+                        <strong>Самый поздний ответ:</strong> {{ stats.newest_answer }}
+                    </div>
+                </div>
+            </div>
+
+            {% if stats.answer_type_breakdown %}
+            <div class="stat-card" style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin: 15px 0;">
+                <h3>📊 Распределение по типам вопросов</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    {% for type_stat in stats.answer_type_breakdown %}
+                    <div class="stat-item">
+                        <strong>
+                            {% if type_stat.question_type == 'single_choice' %}
+                                Один вариант
+                            {% else %}
+                                Несколько вариантов
+                            {% endif %}:
+                        </strong>
+                        {{ type_stat.answer_count }} ответов
+                        ({{ "%.1f"|format(type_stat.answer_count / stats.total_answers * 100) }}%)
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+        {% else %}
+            <div class="stat-card" style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin: 15px 0;">
+                <h3>📊 Общая статистика</h3>
+                <p>Для этой таблицы доступна базовая статистика на главной странице таблицы.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <style>
+        .stat-card {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .stat-item {
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+        .stat-item strong {
+            color: #0066cc;
+        }
+    </style>
+{% endblock %}

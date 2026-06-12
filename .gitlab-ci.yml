@@ -1,0 +1,121 @@
+stages:
+  - lint
+  - test
+  - build
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUNBUFFERED: "1"
+  SECRET_KEY: "ci_dummy_secret_for_tests_only"
+  FLASK_ENV: "testing"
+
+cache:
+  key:
+    files:
+      - requirements.txt
+    prefix: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - .cache/pip/
+
+.python_job:
+  image: python:3.12-slim
+  before_script:
+    - python --version
+    - python -m pip install --upgrade pip
+    - python -m pip install -r requirements.txt
+
+.rules_lint_test:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+
+.rules_build:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+lint:
+  extends:
+    - .python_job
+    - .rules_lint_test
+  stage: lint
+  script:
+    - python -m py_compile app.py
+    - |
+      python - <<'PY'
+      from pathlib import Path
+
+      required_templates = [
+          "about.html",
+          "add_form.html",
+          "admin_login.html",
+          "base.html",
+          "edit_form.html",
+          "index.html",
+          "survey_completed.html",
+          "survey_list.html",
+          "survey_start.html",
+          "survey_take.html",
+          "table_statistics.html",
+          "table_view.html",
+      ]
+
+      missing = [
+          name for name in required_templates
+          if not Path("templates", name).is_file()
+      ]
+
+      if missing:
+          raise SystemExit("Missing templates: " + ", ".join(missing))
+
+      print("Lint OK: Python syntax and templates structure are valid")
+      PY
+
+test:
+  extends:
+    - .python_job
+    - .rules_lint_test
+  stage: test
+  script:
+    - |
+      python - <<'PY'
+      import os
+
+      os.environ.setdefault("SECRET_KEY", "ci_dummy_secret_for_tests_only")
+      os.environ.setdefault("DB_HOST", "localhost")
+      os.environ.setdefault("DB_USER", "root")
+      os.environ.setdefault("DB_PASSWORD", "")
+      os.environ.setdefault("DB_NAME", "survey_system")
+
+      from app import app
+
+      app.testing = True
+      client = app.test_client()
+
+      for path in ["/", "/about", "/admin/login"]:
+          response = client.get(path)
+          assert response.status_code == 200, f"{path} returned {response.status_code}"
+
+      print("Health test OK: public pages are reachable without database")
+      PY
+
+build:
+  image: python:3.12-slim
+  extends:
+    - .rules_build
+  stage: build
+  script:
+    - mkdir -p build
+    - tar --exclude='.git' --exclude='.cache' --exclude='__pycache__' --exclude='build' -czf "build/survey-system-${CI_COMMIT_SHORT_SHA}.tar.gz" .
+    - ls -lh build/
+  artifacts:
+    name: "survey-system-${CI_COMMIT_SHORT_SHA}"
+    paths:
+      - build/*.tar.gz
+    expire_in: 7 days

@@ -1,0 +1,33 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: survey_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: survey_system
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./test_data.sql:/docker-entrypoint-initdb.d/test_data.sql:ro
+
+  app:
+    build: .
+    container_name: survey_app
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: rootpass
+      DB_NAME: survey_system
+      SECRET_KEY: dev_secret_key
+      FLASK_ENV: development
+    ports:
+      - "5000:5000"
+
+volumes:
+  db_data:
+
